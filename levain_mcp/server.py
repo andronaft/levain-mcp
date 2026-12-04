@@ -23,6 +23,11 @@ from .links import AppLinks, WEBSITE_URL, app_links
 MAX_WEIGHT = 1e6  # in the chosen unit: far above any bakery batch, low enough that no call can strain the server
 MAX_PARTS = 10
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+
+
+def _ro(title: str) -> ToolAnnotations:
+    """READ_ONLY with the tool's title: directories (Claude's) read annotations.title."""
+    return READ_ONLY.model_copy(update={"title": title})
 Unit = Literal["g", "oz", "kg", "lb"]
 
 server = MCPServer(
@@ -128,7 +133,7 @@ def _dough_result(f: s.Formula, a: s.Amounts, unit: str, loaves: int, how: str, 
     )
 
 
-@server.tool(title="Sourdough dough weights from baker's percentages", annotations=READ_ONLY)
+@server.tool(title="Sourdough dough weights from baker's percentages", annotations=_ro("Sourdough dough weights from baker's percentages"))
 def calculate_sourdough_dough(
     size_by: Literal["dough_weight", "flour_weight"] = Field(
         "dough_weight", description="dough_weight = loaves × loaf_weight is the finished dough; flour_weight = "
@@ -212,7 +217,7 @@ class ScaledRecipe(BaseModel):
     scaled: DoughResult
 
 
-@server.tool(title="Baker's percentages of a recipe, and the recipe scaled", annotations=READ_ONLY)
+@server.tool(title="Baker's percentages of a recipe, and the recipe scaled", annotations=_ro("Baker's percentages of a recipe, and the recipe scaled"))
 def scale_bread_recipe(
     flours: list[RecipeLineIn] = Field(min_length=1, max_length=MAX_PARTS,
                                        description="Flour(s) weighed into the bowl, not counting the starter's"),
@@ -312,7 +317,7 @@ class FeedResult(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Sourdough starter feeding amounts for a ratio", annotations=READ_ONLY)
+@server.tool(title="Sourdough starter feeding amounts for a ratio", annotations=_ro("Sourdough starter feeding amounts for a ratio"))
 def feed_sourdough_starter(
     ratio: str = RATIO_FIELD,
     kept_starter: float | None = Field(None, gt=0, le=MAX_WEIGHT, allow_inf_nan=False,
@@ -367,7 +372,7 @@ class LevainResult(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Levain build: starter, flour and water to mix ahead", annotations=READ_ONLY)
+@server.tool(title="Levain build: starter, flour and water to mix ahead", annotations=_ro("Levain build: starter, flour and water to mix ahead"))
 def build_levain(
     levain_needed: float = Field(gt=0, le=MAX_WEIGHT, allow_inf_nan=False,
                                  description="Levain (ripe starter) the recipe calls for, in unit"),
@@ -423,7 +428,7 @@ class WaterTempResult(BaseModel):
 TEMP = dict(ge=-60, le=250, allow_inf_nan=False)
 
 
-@server.tool(title="Water temperature for a desired dough temperature (DDT)", annotations=READ_ONLY)
+@server.tool(title="Water temperature for a desired dough temperature (DDT)", annotations=_ro("Water temperature for a desired dough temperature (DDT)"))
 def calculate_dough_water_temperature(
     desired_dough_temperature: float | None = Field(None, **TEMP,
                                                     description="Target dough temperature after mixing; 25 °C / "
